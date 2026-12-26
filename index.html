@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- connect-src 'none': 이 페이지의 코드는 어떤 서버로도 데이터를 보낼 수 없습니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>송장나누기 - 택배 송장번호를 스마트스토어·쿠팡 발송처리 엑셀로</title>
+<meta name="description" content="택배사 송장 파일과 원본 주문 엑셀을 주문번호로 맞춰 스마트스토어, 쿠팡 발송처리 엑셀로 나눠 드립니다. 파일은 내 컴퓨터 안에서만 처리됩니다.">
+<style>
+:root{--ink:#1c2430;--sub:#566173;--line:#d5dbe3;--bg:#f3f5f7;--card:#fff;--main:#1557b0;--main-d:#0f4389;--ok:#17693a;--ok-bg:#e8f5ec;--warn:#7a4b00;--warn-bg:#fff4d9;--bad:#a8231c;--bad-bg:#fdeceb}
+a{color:var(--main)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.wrap{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px}
+h2{font-size:20px;margin:0 0 6px}
+h3{font-size:16px;margin:0}
+p{margin:0 0 10px}
+.sub,.hint{color:var(--sub)}
+.hint{font-size:14px}
+.brand{font-weight:700;color:var(--main);margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:22px;margin-top:18px}
+.privacy{margin-top:16px;padding:10px 14px;background:var(--ok-bg);color:var(--ok);border-radius:8px}
+.drop{display:block;border:2px dashed #9aa8ba;border-radius:10px;padding:30px 16px;text-align:center;cursor:pointer;margin-top:12px}
+.drop:hover,.drop.over{border-color:var(--main);background:#f0f5fc}
+.drop:focus-within,button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #8db7ee;outline-offset:2px}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+button,.btn{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:9px 16px;cursor:pointer}
+button.main,.btn.main{background:var(--main);border-color:var(--main);color:#fff}
+button.main:hover{background:var(--main-d)}
+button:disabled{background:#c5ccd6;border-color:#c5ccd6;color:#4a5361;cursor:not-allowed}
+button.big{font-size:18px;padding:13px 24px;width:100%}
+button.small{font-size:14px;padding:4px 10px}
+.drop .btn{display:inline-block;margin-bottom:8px}
+.file{border:1px solid var(--line);border-radius:8px;padding:14px;margin-top:12px}
+.file.need{border-color:var(--bad)}
+.filehead{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tag{font-size:13px;font-weight:600;border-radius:5px;padding:2px 8px;background:#e7edf5;color:#2b4261;margin-right:6px}
+.msg{border-radius:8px;padding:10px 14px;margin-top:10px}
+.msg.ok{background:var(--ok-bg);color:var(--ok)}.msg.warn{background:var(--warn-bg);color:var(--warn)}.msg.bad{background:var(--bad-bg);color:var(--bad)}
+summary{cursor:pointer;font-weight:600;margin-top:10px}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;margin-top:12px}
+.map label{display:block;font-size:14px;font-weight:600}
+select,input[type=text],input[type=email],input[type=number],input[type=tel]{font:inherit;width:100%;padding:8px 10px;border:1px solid #aeb8c5;border-radius:7px;background:#fff;color:var(--ink);margin-top:3px}
+.miss select{border:2px solid var(--bad);background:var(--bad-bg)}
+.guess select{border:2px solid #b97a0d;background:var(--warn-bg)}
+.map .hint{font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.miss .hint{color:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.grid label{font-size:14px;font-weight:600}
+.scroll{overflow:auto;max-height:380px;border:1px solid var(--line);border-radius:8px;margin-top:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;white-space:nowrap}
+th{background:#eef1f5;position:sticky;top:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.sum td{font-weight:700;background:#f8fafc}
+.check{display:flex;gap:8px;align-items:flex-start;margin-top:12px}
+.check input{margin-top:6px}
+ol,ul{margin:6px 0;padding-left:22px}
+footer{margin-top:28px;font-size:14px;color:var(--sub)}
+@media(max-width:560px){h1{font-size:24px}.card{padding:16px}.wrap{padding-top:20px}}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+.two .drop{padding:22px 14px}
+.next{border-left:5px solid var(--main)}
+td select{min-width:230px;margin:0;padding:5px 8px}
+.dls{display:grid;gap:10px;margin-top:16px}
+h3.gap{margin-top:22px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">송장나누기</div>
+  <h1>택배사에서 받은 송장번호를<br>쇼핑몰별 발송처리 엑셀로 나눠 드려요</h1>
+  <p class="sub">송장 파일과 원본 주문 엑셀을 올리면 주문번호로 짝을 맞춰 스마트스토어용, 쿠팡용 파일을 따로 만들어요. 설치와 회원가입이 필요 없습니다.</p>
+  <div class="privacy"><b>고객 정보가 밖으로 나가지 않아요.</b> 파일은 지금 쓰시는 컴퓨터 안에서만 처리되고, 서버로 보내거나 저장하지 않습니다. 창을 닫으면 모두 사라집니다.</div>
+</header>
+<noscript><div class="msg bad">이 페이지는 자바스크립트가 켜져 있어야 작동합니다.</div></noscript>
+<div id="libErr" class="msg bad" hidden>엑셀을 읽는 데 필요한 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요. 회사 보안 프로그램이 cdn.sheetjs.com을 막는 경우에도 이 안내가 나옵니다.</div>
+
+<main>
+<section class="card next">
+  <h2>주문합치기 다음에 쓰는 도구예요</h2>
+  <ol>
+    <li><a href="https://beerueb.github.io/order-merge/" target="_blank" rel="noopener">주문합치기</a>로 스마트스토어·쿠팡 주문을 송장 등록용 엑셀 하나로 만들어요.</li>
+    <li>택배사 프로그램에 등록해 송장을 뽑고, 송장번호가 적힌 결과 엑셀을 내려받아요.</li>
+    <li><b>송장나누기</b>에 그 파일과 처음 받은 주문 엑셀을 올려, 쇼핑몰별 발송처리 파일을 받아요.</li>
+  </ol>
+  <p class="hint">주문합치기를 쓰지 않았어도 송장 파일에 쇼핑몰 주문번호가 적혀 있으면 쓸 수 있어요.</p>
+</section>
+
+<section class="card">
+  <h2>1. 파일 올리기</h2>
+  <p class="hint">무료로 한 번에 <b>50건</b>까지 처리할 수 있어요. (주문 엑셀의 상품 한 줄 = 1건)</p>
+  <div id="errors" role="alert"></div>
+  <div class="two">
+    <div>
+      <h3>택배사 송장 파일</h3>
+      <label class="drop" id="dropInv">
+        <span class="btn main">송장 파일 고르기</span><br>또는 여기로 끌어다 놓으세요
+        <span class="hint"><br>xlsx, xls, csv · 여러 개 가능</span>
+        <input type="file" id="fileInv" multiple accept=".xlsx,.xls,.csv">
+      </label>
+    </div>
+    <div>
+      <h3>원본 주문 파일</h3>
+      <label class="drop" id="dropOrd">
+        <span class="btn main">주문 파일 고르기</span><br>또는 여기로 끌어다 놓으세요
+        <span class="hint"><br>스마트스토어, 쿠팡에서 받은 그대로</span>
+        <input type="file" id="fileOrd" multiple accept=".xlsx,.xls,.csv">
+      </label>
+    </div>
+  </div>
+  <details><summary>어떤 파일을 올려야 하나요?</summary>
+    <ul class="hint">
+      <li><b>송장 파일</b>: 택배사 프로그램에서 송장을 뽑은 뒤 내려받은 엑셀. 주문번호(고객주문번호)와 운송장번호가 함께 있어야 해요.</li>
+      <li><b>주문 파일</b>: 주문합치기에 올렸던, 쇼핑몰에서 받은 주문 엑셀. 주문합치기가 만든 파일이 아니라 <b>처음 받은 원본</b>이에요.</li>
+      <li><b>쿠팡</b>: 올린 원본에 택배사와 운송장번호만 채워서 돌려드려요. 열을 지우거나 순서를 바꾸지 않은 원본을 올려 주세요.</li>
+      <li><b>한 상자에 여러 주문을 담았다면</b>: 송장 파일의 주문번호 칸에 번호를 쉼표로 이어 적으면 모두 같은 송장번호로 채워요.</li>
+      <li><b>비밀번호가 걸린 파일</b>: 엑셀에서 연 다음 [파일 → 정보 → 통합 문서 보호 → 암호 설정]에서 암호를 지우고 저장한 뒤 올려 주세요.</li>
+    </ul>
+  </details>
+  <div id="files"></div>
+</section>
+
+<section class="card" id="step2" hidden>
+  <h2>2. 확인하고 내려받기</h2>
+  <div id="result" aria-live="polite"></div>
+</section>
+</main>
+<footer>
+  <p>쇼핑몰에 올리기 전에 송장번호와 받는 분을 한 번 더 확인해 주세요. 처음 쓰실 때는 1~2건만 먼저 올려 보시길 권합니다. 스마트스토어, 쿠팡, 각 택배사와 제휴하거나 공식 운영하는 서비스가 아닙니다.</p>
+</footer>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+<script>
+'use strict';
+/* ===== 운영자 설정 ===== */
+const CONFIG = {
+  FREE_LIMIT: 50,
+  // 스마트스토어 발송처리 양식. 스마트스토어 쪽 양식이 바뀌면 여기만 고치면 됩니다.
+  SMART: {sheet:'발송처리', method:'택배,등기,소포', cols:['상품주문번호','배송방법','택배사','송장번호']}
+};
+// 택배사: 알아보는 규칙, 쇼핑몰별 기본 표기 (화면에서 바꿀 수 있음)
+const CARRIERS = {
+  cj:{re:/cj|대한통운/, smart:'CJ대한통운', coupang:'CJ 대한통운'},
+  hanjin:{re:/한진|hanjin/, smart:'한진택배', coupang:'한진택배'},
+  lotte:{re:/롯데|lotte/, smart:'롯데택배', coupang:'롯데택배'},
+  logen:{re:/로젠|logen/, smart:'로젠택배', coupang:'로젠택배'},
+  epost:{re:/우체국|우편|epost/, smart:'우체국택배', coupang:'우체국'},
+  kd:{re:/경동/, smart:'경동택배', coupang:'경동택배'},
+  ds:{re:/대신택배|대신화물/, smart:'대신택배', coupang:'대신택배'},
+  ily:{re:/일양/, smart:'일양로지스', coupang:'일양로지스'}
+};
+const MALLS = {smart:'스마트스토어', coupang:'쿠팡'};
+
+/* ===== 열 이름 사전 (앞에 있을수록 우선) ===== */
+const INV_NAMES = '운송장번호 송장번호 운송장no 송장no 운송장 송장 등기번호 택배송장번호 배송번호';
+const INV_LOOSE = /(운송장|송장|등기).*(번호|no)/;
+const CAR_NAMES = '택배사 택배사명 배송사 배송업체 운송사 배송회사';
+const RCV_NAMES = '수취인명 수취인이름 수취인 수취인성명 받는분 받는분성명 받는분이름 받는사람 받는사람이름 받으시는분 수령인 수령인명 수령자 수령자명 수하인 수하인명';
+const FIELDS = {
+  inv:[
+    {k:'key',label:'주문번호',req:1,names:'고객주문번호 상품주문번호 쇼핑몰주문번호 주문번호 고객주문no 주문no 주문id 고객관리번호 묶음배송번호',loose:/주문.*(번호|no|id)/},
+    {k:'inv',label:'송장번호',req:1,names:INV_NAMES,loose:INV_LOOSE},
+    {k:'car',label:'택배사 (열이 있을 때만)',names:CAR_NAMES},
+    {k:'receiver',label:'받는 분 이름 (대조용)',names:RCV_NAMES},
+    {k:'product',label:'상품명 (구분용)',names:'품목명 상품명 품목 내품명 제품명'}
+  ],
+  ord:[
+    {k:'pno',label:'상품주문번호',mall:'smart',names:'상품주문번호',loose:/상품주문.*(번호|no)/},
+    {k:'ono',label:'주문번호',mall:'coupang',names:'주문번호 주문no 주문id 오더번호',loose:/주문.*(번호|no|id)/},
+    {k:'bno',label:'묶음배송번호',only:'coupang',names:'묶음배송번호',loose:/묶음.*번호/},
+    {k:'car',label:'택배사',only:'coupang',names:CAR_NAMES},
+    {k:'inv',label:'이미 적힌 송장번호',names:INV_NAMES,loose:INV_LOOSE},
+    {k:'receiver',label:'받는 분 이름 (대조용)',names:RCV_NAMES,loose:/^(수취|수령|수하|받는).*(명|이름|성함)$/},
+    {k:'product',label:'상품명 (구분용)',names:'상품명 등록상품명 노출상품명 노출상품명옵션명 주문상품명 품목명'}
+  ]
+};
+Object.values(FIELDS).flat().forEach(f => f.names = f.names.split(' '));
+const NEVER = /원송장|원운송장|반품|교환|회수|출력|구매자|주문자|건수/;
+
+/* ===== 공통 도구 (주문합치기와 같은 코드) ===== */
+const $ = id => document.getElementById(id);
+function el(tag, attrs, ...kids){
+  const e = document.createElement(tag);
+  for (const [k,v] of Object.entries(attrs||{})) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k==='class') e.className = v;
+    else if (typeof v==='boolean') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids.flat().filter(x => x!==null && x!==undefined && x!==false));
+  return e;
+}
+const fmt = n => n.toLocaleString('ko-KR');
+const norm = s => String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
+
+
+/* ===== 파일 읽기 (주문합치기와 같은 코드 + 두 종류 파일 대응) ===== */
+function cellText(c){
+  if (!c || c.t==='z' || c.t==='e' || c.v===undefined || c.v===null) return '';
+  if (c.t==='n') {
+    // 00000 같은 표시 형식으로 0이 보이던 셀은 보이는 그대로 읽는다
+    if (c.w && /^0[\d-]+$/.test(c.w.trim())) return c.w.trim();
+    if (Number.isInteger(c.v)) return c.v.toFixed(0);
+    return String(c.v);
+  }
+  return String(c.v).replace(/\s*[\r\n]+\s*/g,' ').trim();
+}
+function sheetRows(ws){
+  const rows = [];
+  for (const key in ws) {
+    if (key[0]==='!') continue;
+    const t = cellText(ws[key]);
+    if (!t) continue;
+    const p = XLSX.utils.decode_cell(key);
+    const r = rows[p.r] || (rows[p.r] = {cells:[],bigNum:[]});
+    r.cells[p.c] = t;
+    if (ws[key].t==='n' && Math.abs(ws[key].v) >= 1e15) r.bigNum[p.c] = true;
+  }
+  return rows;
+}
+
+function autoMap(headers, kind){
+  const map = {}, guess = {}, used = new Set(), n = headers.map(h => norm(h||''));
+  for (const f of FIELDS[kind]) for (const name of f.names) {
+    const i = n.findIndex((h,i) => h===name && !used.has(i));
+    if (i>=0) { map[f.k]=i; used.add(i); break; }
+  }
+  for (const f of FIELDS[kind]) if (map[f.k]===undefined && f.loose) {
+    const i = n.findIndex((h,i) => h && !used.has(i) && f.loose.test(h) && !NEVER.test(h));
+    if (i>=0) { map[f.k]=i; guess[f.k]=true; used.add(i); }
+  }
+  return {map, guess};
+}
+const filled = r => r ? r.cells.filter(Boolean).length : 0;
+function findHeader(rows, kind){
+  let best = {i:-1, score:0}, first = -1;
+  for (let i=0;i<Math.min(rows.length,20);i++) {
+    if (!rows[i]) continue;
+    if (first<0 && filled(rows[i])>=2) first = i;
+    const {map, guess} = autoMap(Array.from(rows[i].cells), kind);
+    const s = Object.keys(map).reduce((s,k) => s + (guess[k] ? .4 : 1), 0);
+    if (s>best.score) best = {i, score:s};
+  }
+  if (best.score>=1.4) return best;
+  return {i: first>=0 ? first : rows.findIndex(Boolean), score:best.score};
+}
+function detectMall(headers){
+  const n = headers.map(h => norm(h||''));
+  if (n.includes('묶음배송번호') || n.includes('노출상품id') || n.includes('구매수수량')) return 'coupang';
+  if (n.includes('상품주문번호')) return 'smart';
+  return '';
+}
+function hasEncryption(b){ // 암호 걸린 xlsx 안에는 UTF-16 'EncryptedPackage' 이름이 들어 있다
+  const sig = [...'EncryptedPackage'].flatMap(c => [c.charCodeAt(0),0]);
+  outer: for (let i=0;i<=b.length-sig.length;i++) {
+    for (let j=0;j<sig.length;j++) if (b[i+j]!==sig[j]) continue outer;
+    return true;
+  }
+  return false;
+}
+const PW_MSG = '비밀번호가 걸린 파일이에요. 엑셀에서 연 다음 [파일 → 정보 → 통합 문서 보호 → 암호 설정]에서 암호를 지우고 저장한 뒤 다시 올려 주세요.';
+
+async function readFile(file, kind){
+  const b = new Uint8Array(await file.arrayBuffer());
+  if (!b.length) throw new Error('빈 파일이에요.');
+  const zip = b[0]===0x50 && b[1]===0x4b && b[2]===3 && b[3]===4, cfb = b[0]===0xd0 && b[1]===0xcf;
+  if (cfb && hasEncryption(b)) throw new Error(PW_MSG);
+  let wb;
+  try {
+    if (zip || cfb) wb = XLSX.read(b,{type:'array',cellNF:true});
+    else { // csv, 또는 확장자만 xls인 표 파일. raw로 읽어야 긴 번호와 앞자리 0이 남는다
+      let s;
+      try { s = new TextDecoder('utf-8',{fatal:true}).decode(b); }
+      catch { s = new TextDecoder('euc-kr').decode(b); }
+      if (s.includes('\u0000')) throw new Error('binary');
+      wb = XLSX.read(s,{type:'string',raw:true});
+    }
+  } catch(e) {
+    throw new Error(/password|encrypt/i.test(e.message) ? PW_MSG : '엑셀 파일로 읽을 수 없어요. 엑셀에서 열어 xlsx로 다시 저장한 뒤 올려 주세요.');
+  }
+  const sheets = wb.SheetNames.map(name => ({name, ws:wb.Sheets[name], rows:sheetRows(wb.Sheets[name])})).filter(s => s.rows.length);
+  if (!sheets.length) throw new Error('내용이 없는 파일이에요.');
+  if (!sheets.some(s => s.rows.some(r => filled(r)>=2))) throw new Error('표를 찾지 못했어요. 택배사나 쇼핑몰에서 받은 엑셀이 맞는지 확인해 주세요.');
+  return makeFile(file.name, sheets, kind);
+}
+function makeFile(name, sheets, kind){
+  sheets.forEach(s => s.head = findHeader(s.rows, kind));
+  const sheet = sheets.reduce((a,s) => s.head.score>a.head.score ? s : a);
+  const f = {id:++seq, name, kind, sheets, sheet, carrier:'', carrierName:''};
+  setHeader(f, sheet.head.i);
+  if (kind==='inv') f.carrier = carrierKey(name) || carrierKey(sheet.name) || '';
+  return f;
+}
+function setHeader(f, i){
+  f.headerRow = i;
+  f.headers = Array.from((f.sheet.rows[i]||{cells:[]}).cells, h => h||'');
+  Object.assign(f, autoMap(f.headers, f.kind));
+  if (f.kind==='ord') f.mall = detectMall(f.headers);
+  f.open = missing(f).length>0 || Object.keys(f.guess).length>0;
+}
+const fieldsOf = f => FIELDS[f.kind].filter(d => !d.only || d.only===f.mall);
+const required = (f,d) => !!d.req || (!!d.mall && d.mall===f.mall);
+const missing = f => fieldsOf(f).filter(d => required(f,d) && f.map[d.k]===undefined);
+const dataRows = f => f.sheet.rows.map((r,i) => ({r,i})).filter(x => x.r && x.i>f.headerRow);
+
+/* ===== 값 정리 ===== */
+// ="123" 이나 '123 처럼 엑셀이 텍스트로 지키려고 붙인 기호를 벗긴다
+const bare = s => String(s).trim().replace(/^="?|"$|^'/g,'').trim();
+const cleanKey = s => bare(s).replace(/\s+/g,'').replace(/\.0+$/,'').toLowerCase();
+function splitKeys(s){ // '번호, 번호' 처럼 여러 주문을 한 칸에 적은 경우만 나눈다
+  const parts = bare(s).split(/[,;/|\s]+/).filter(Boolean);
+  return parts.length>1 && parts.every(p => /^\d{8,}$/.test(p)) ? [...new Set(parts)] : [cleanKey(s)].filter(Boolean);
+}
+const cleanInv = s => bare(s).replace(/[\s-]/g,'').replace(/\.0+$/,'').toUpperCase();
+const goodInv = s => /^[A-Z]{0,4}\d{8,20}[A-Z]{0,2}$/.test(s) && !/^0+$/.test(s);
+const isSci = s => /^\d(\.\d+)?e\+?\d+$/i.test(bare(s));
+// 엑셀은 숫자를 15자리까지만 지켜 16자리 번호의 끝이 0으로 바뀐다. 다른 주문에 잘못 붙지 않게 막는다
+const lossy = (r, c, s) => isSci(s) || (!!r.bigNum[c] && /0$/.test(s));
+function carrierKey(s){
+  const n = norm(s||'');
+  return n ? Object.keys(CARRIERS).find(k => CARRIERS[k].re.test(n)) : undefined;
+}
+function sameName(a, b){ // 김*상 처럼 가려진 이름도 비교한다
+  const x = [...a.replace(/\s/g,'')], y = [...b.replace(/\s/g,'')], m = c => /[*○●]/.test(c);
+  if (!x.length || !y.length) return true;
+  if (x.length!==y.length) return (x.some(m)||y.some(m)) && x[0]===y[0];
+  return x.every((c,i) => c===y[i] || m(c) || m(y[i]));
+}
+
+/* ===== 짝 맞추기 ===== */
+function match(files, picks){
+  const orders = [], invs = [], skipped = [], seen = new Set();
+  const P = new Map(), S = new Map(); // 기본 번호 / 보조 번호 → 주문 줄
+  const put = (m,k,o) => { if (k) m.has(k) ? m.get(k).push(o) : m.set(k,[o]); };
+  for (const f of files.filter(f => f.kind==='ord')) {
+    const n = f.headers.map(h => norm(h)), opt = n.indexOf('옵션id');
+    const stat = n.map((h,i) => /상태$/.test(h) ? i : -1).filter(i => i>=0);
+    for (const {r,i} of dataRows(f)) {
+      const g = k => f.map[k]===undefined ? '' : (r.cells[f.map[k]]||'');
+      const pno = cleanKey(g('pno')), ono = cleanKey(g('ono')), bno = f.mall==='coupang' ? cleanKey(g('bno')) : '';
+      const at = `${f.name} ${i+1}행`;
+      // 번호가 하나도 없고 받는 분도 없으면 합계 줄 같은 '주문이 아닌 줄'
+      if (![pno,ono,bno].some(k => /\d/.test(k)) && !g('receiver')) { skipped.push(at); continue; }
+      const main = f.mall==='smart' ? 'pno' : 'ono', sub = f.mall==='smart' ? ono : bno;
+      const o = {id:f.id+':'+i, f, row:i, mall:f.mall, key:cleanKey(g(main)), sub, bno, receiver:g('receiver'), product:g('product'),
+        existing:cleanInv(g('inv')), car:g('car'), at, cands:[], force:false, invoice:null};
+      o.cancel = stat.some(c => { const v = r.cells[c]||''; return /취소|반품|환불/.test(v) && !/철회|거부/.test(v); });
+      o.broken = !/\d/.test(o.key) || lossy(r, f.map[main], g(main));
+      // 상품주문번호는 한 줄에 하나뿐. 쿠팡은 한 주문에 여러 줄이 있어 옵션ID(없으면 줄 전체)까지 같아야 같은 주문이다
+      const skip = new Set([n.indexOf('번호'), f.map.inv, f.map.car]);
+      const same = JSON.stringify(f.mall==='smart' ? ['s',o.key] : ['c',o.key,bno, opt>=0 && r.cells[opt] ? r.cells[opt] : Array.from(r.cells,(v,c) => skip.has(c) ? '' : v||'')]);
+      o.dup = !o.broken && seen.has(same); seen.add(same);
+      if (!o.dup && !o.broken) { put(P,o.key,o); put(S,o.sub,o); }
+      orders.push(o);
+    }
+  }
+  for (const f of files.filter(f => f.kind==='inv')) for (const {r,i} of dataRows(f)) {
+    const g = k => f.map[k]===undefined ? '' : (r.cells[f.map[k]]||'');
+    const raw = g('key'), no = cleanInv(g('inv')), at = `${f.name} ${i+1}행`;
+    if (!/\d/.test(raw) && !goodInv(no)) { skipped.push(at); continue; }
+    const v = {id:f.id+':'+i, f, no, raw:bare(raw), receiver:g('receiver'), product:g('product'), at, lost:[], hits:[]};
+    const carRaw = g('car').trim();
+    v.car = carRaw ? carrierKey(carRaw) || 'raw:'+carRaw : f.carrier==='etc' ? 'raw:'+f.carrierName : f.carrier;
+    invs.push(v);
+    if (!goodInv(no) || isSci(g('inv')) || lossy(r, f.map.inv, g('inv'))) { v.state = 'bad'; continue; }
+    if (!/\d/.test(raw)) { v.state = 'nokey'; continue; }
+    if (lossy(r, f.map.key, raw)) { v.state = 'lossy'; continue; }
+    for (const k of splitKeys(raw)) {
+      const p = P.get(k)||[], s = S.get(k)||[];
+      let hit = p.length ? p : s;
+      const inside = (a,b) => a.every(x => b.includes(x));
+      // 같은 번호가 서로 다른 주문을 가리키면 자동으로 넣지 않는다
+      const clash = (p.length && s.length && !inside(p,s) && !inside(s,p)) || new Set([...p,...s].map(o => o.mall)).size>1;
+      if (clash) hit = [...new Set([...p,...s])];
+      if (!hit.length) v.lost.push(k);
+      for (const o of hit) {
+        if (clash) o.force = true;
+        v.hits.push(o);
+        if (!o.cands.some(c => c.no===v.no && c.car===v.car)) o.cands.push(v);
+      }
+    }
+    if (!v.hits.length) v.state = 'nomatch';
+  }
+  for (const o of orders) {
+    const pick = o.cands.find(c => c.id===picks.get(o.id));
+    o.state = o.dup ? 'dup' : o.broken ? 'broken' : !o.cands.length ? (o.existing ? 'done' : o.cancel ? 'cancel' : 'none')
+      : o.cancel ? 'cancel' : o.existing ? 'done' : o.cands.length>1 || o.force ? 'multi' : 'ok';
+    o.invoice = o.state==='ok' ? o.cands[0] : ['multi','cancel','done'].includes(o.state) && pick || null;
+  }
+  for (const v of invs) if (!v.state) v.state = v.hits.some(o => o.invoice && o.invoice.no===v.no && o.invoice.car===v.car) ? 'used' : 'hold';
+  return {orders, invs, skipped};
+}
+
+/* ===== 결과 파일 ===== */
+function carrierName(mall, key, orders){
+  const id = mall+'|'+key;
+  if (names.has(id)) return names.get(id);
+  if (key.startsWith('raw:')) return key.slice(4);
+  // 쿠팡 원본에 같은 택배사가 이미 적혀 있으면 그 표기를 그대로 따른다
+  const seen = orders.find(o => o.mall===mall && o.car && carrierKey(o.car)===key);
+  return seen ? seen.car : CARRIERS[key][mall];
+}
+const T = v => ({t:'s',v:String(v),z:'@'});
+function groupsOf(orders){
+  const m = new Map();
+  for (const o of orders) if (o.invoice) {
+    const k = o.mall==='smart' ? 'smart' : 'coupang'+JSON.stringify([o.f.headers,o.f.map.car,o.f.map.inv]);
+    m.has(k) ? m.get(k).push(o) : m.set(k,[o]);
+  }
+  return [...m.values()].sort((a,b) => MALLS[a[0].mall].localeCompare(MALLS[b[0].mall]));
+}
+// 스마트스토어: 발송처리 4열. 쿠팡: 원본 열과 값을 그대로 두고 택배사, 운송장번호만 채운다
+function layout(rows){
+  if (rows[0].mall==='smart') return {sheet:CONFIG.SMART.sheet, heads:CONFIG.SMART.cols, ik:0, ic:2, iv:3};
+  const f = rows[0].f, heads = [...f.headers];
+  const col = (k,name) => f.map[k]!==undefined ? f.map[k] : heads.push(name)-1;
+  return {sheet:f.sheet.name, ic:col('car','택배사'), iv:col('inv','운송장번호'), ik:f.map.ono, heads};
+}
+function buildBook(rows, orders, type){
+  const L = layout(rows), ws = {}, at = (r,c) => XLSX.utils.encode_cell({r,c});
+  L.heads.forEach((h,c) => { if (h) ws[at(0,c)] = {t:'s',v:h}; });
+  rows.forEach((o,i) => {
+    const r = i+1, car = carrierName(o.mall, o.invoice.car, orders);
+    if (o.mall==='smart') { ws[at(r,0)] = T(o.key); ws[at(r,1)] = T(CONFIG.SMART.method); }
+    else o.f.headers.forEach((_,c) => {
+      const x = o.f.sheet.ws[at(o.row,c)];
+      if (x && x.t!=='z' && x.t!=='e' && x.v!==undefined) ws[at(r,c)] = {t:x.t, v:x.v, ...(x.z ? {z:x.z} : {})};
+    });
+    ws[at(r,L.ic)] = T(car); ws[at(r,L.iv)] = T(o.invoice.no);
+  });
+  ws['!ref'] = XLSX.utils.encode_range({s:{r:0,c:0},e:{r:rows.length,c:L.heads.length-1}});
+  ws['!cols'] = L.heads.map((h,c) => ({wch: c===L.ik||c===L.iv ? 22 : 16}));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, L.sheet);
+  return XLSX.write(wb,{type:'array',bookType:type==='xls'?'biff8':'xlsx'});
+}
+// 만든 파일을 다시 열어 건수, 주문번호와 송장번호의 짝, 쿠팡 원본의 나머지 칸을 검산한다
+function verify(bytes, rows, orders){
+  const L = layout(rows), got = sheetRows(Object.values(XLSX.read(bytes,{type:'array',cellNF:true}).Sheets)[0]);
+  const body = got.slice(1), v = (r,c) => (r && r.cells[c]) || '';
+  return {n:body.filter(Boolean).length, ok: body.length===rows.length && L.heads.every((h,c) => v(got[0],c)===h) && rows.every((o,i) =>
+    cleanKey(v(body[i],L.ik))===o.key && v(body[i],L.iv)===o.invoice.no && v(body[i],L.ic)===carrierName(o.mall,o.invoice.car,orders).trim() &&
+    (o.mall==='smart' ? v(body[i],1)===CONFIG.SMART.method : o.f.headers.every((_,c) => c===L.ic || c===L.iv || v(body[i],c)===(o.f.sheet.rows[o.row].cells[c]||''))))};
+}
+
+/* ===== 화면 ===== */
+let seq = 0, files = [], errors = [], outType = 'xlsx';
+const picks = new Map(), names = new Map(); // 사용자가 고른 송장, 고친 택배사 표기
+const list = a => a.slice(0,5).join(', ') + (a.length>5 ? ` 외 ${a.length-5}줄` : '');
+
+async function addFiles(fl, kind){
+  errors = [];
+  for (const file of fl) {
+    try { files.push(await readFile(file, kind)); }
+    catch(e) { errors.push(`${file.name}: ${e.message}`); }
+  }
+  render();
+}
+function render(){
+  $('errors').replaceChildren(...errors.map(t => el('div',{class:'msg bad'},t)));
+  $('files').replaceChildren(...['inv','ord'].flatMap(k => files.filter(f => f.kind===k)).map(fileCard));
+  $('step2').hidden = !files.length;
+  renderResult();
+}
+const refocus = (f,k) => document.querySelector(`[data-file="${f.id}"] [data-field="${k}"]`)?.focus();
+function wrongSlot(f){
+  if (f.kind==='ord') return !f.mall && f.map.inv!==undefined && dataRows(f).some(x => goodInv(cleanInv(x.r.cells[f.map.inv]||'')));
+  return !!detectMall(f.headers) && (f.map.inv===undefined || !dataRows(f).some(x => x.r.cells[f.map.inv]));
+}
+const needCarrier = f => f.kind==='inv' && dataRows(f).some(x => /\d/.test(x.r.cells[f.map.key]||'') && !(f.map.car!==undefined && x.r.cells[f.map.car]));
+const carrierMissing = f => needCarrier(f) && (!f.carrier || (f.carrier==='etc' && !f.carrierName));
+function todo(f){
+  const m = missing(f).map(d => d.label+' 열');
+  if (f.kind==='ord' && !f.mall) m.unshift('쇼핑몰');
+  if (f.kind==='inv' && !m.length && carrierMissing(f)) m.push('택배사');
+  return m;
+}
+function fileCard(f){
+  const miss = missing(f), guesses = Object.keys(f.guess).filter(k => fieldsOf(f).some(d => d.k===k)), need = todo(f);
+  const sample = f.sheet.rows.slice(f.headerRow+1).find(r => filled(r)>=2);
+  const label = k => FIELDS[f.kind].find(d => d.k===k).label;
+  const status = miss.length
+    ? el('div',{class:'msg bad'},`자동으로 찾지 못한 열이 있어요: ${miss.map(m => m.label).join(', ')}. 아래 빨간 칸에서 내 파일의 열을 골라 주세요.`)
+    : f.kind==='ord' && !f.mall ? el('div',{class:'msg bad'},'어느 쇼핑몰 주문인지 알아보지 못했어요. 쇼핑몰을 골라 주세요.')
+    : guesses.length ? el('div',{class:'msg warn'},`비슷한 이름으로 연결한 열이 있어요: ${guesses.map(label).join(', ')}. 노란 칸이 맞는지 확인해 주세요.`)
+    : el('div',{class:'msg ok'},'필요한 열을 모두 찾았어요.');
+  const picksUi = fieldsOf(f).map(d => {
+    const cur = f.map[d.k], none = cur===undefined, req = required(f,d);
+    const sel = el('select',{'data-field':d.k,onchange:e => {
+      if (e.target.value==='') delete f.map[d.k]; else f.map[d.k] = +e.target.value;
+      delete f.guess[d.k]; f.open = true; render(); refocus(f,d.k);
+    }}, el('option',{value:''}, req ? '열을 골라 주세요' : '없음'),
+      f.headers.map((h,i) => el('option',{value:i,selected:i===cur}, `${XLSX.utils.encode_col(i)}열: ${h||'(이름 없음)'}`)));
+    return el('div',{class: none&&req ? 'miss' : f.guess[d.k] ? 'guess' : ''}, el('label',{}, d.label+(req?' (필수)':''), sel,
+      el('div',{class:'hint'}, none ? (req ? '꼭 필요한 열이에요' : '\u00a0') : `예: ${(sample && sample.cells[cur]) || '(빈칸)'}`)));
+  });
+  const top = [];
+  if (f.kind==='ord') top.push(el('label',{class:f.mall?'':'miss'},'쇼핑몰', el('select',{'data-field':'mall',onchange:e => { f.mall = e.target.value; f.open = missing(f).length>0; render(); refocus(f,'mall'); }},
+    el('option',{value:''},'골라 주세요'), Object.entries(MALLS).map(([k,n]) => el('option',{value:k,selected:k===f.mall},n)))));
+  else if (!miss.length && needCarrier(f)) {
+    top.push(el('label',{class:f.carrier?'':'miss'},'이 송장의 택배사', el('select',{'data-field':'carrier',onchange:e => { f.carrier = e.target.value; render(); refocus(f,'carrier'); }},
+      el('option',{value:''},'골라 주세요'), Object.entries(CARRIERS).map(([k,c]) => el('option',{value:k,selected:k===f.carrier},c.smart)), el('option',{value:'etc',selected:f.carrier==='etc'},'그 밖의 택배사 (직접 입력)'))));
+    if (f.carrier==='etc') top.push(el('label',{},'쇼핑몰에 적을 택배사 이름', el('input',{type:'text','data-field':'carrierName',value:f.carrierName,onchange:e => { f.carrierName = e.target.value.trim(); render(); }})));
+  }
+  const move = wrongSlot(f) && el('div',{class:'msg warn'}, `${f.kind==='inv'?'주문':'송장'} 파일처럼 보여요. 자리가 바뀌었다면 옮겨 주세요. `,
+    el('button',{class:'small','data-move':f.id,onclick:() => { files[files.indexOf(f)] = makeFile(f.name, f.sheets, f.kind==='inv'?'ord':'inv'); render(); }}, `${f.kind==='inv'?'주문':'송장'} 파일로 옮기기`));
+  return el('div',{class:'file'+(need.length?' need':''),'data-file':f.id,'data-kind':f.kind},
+    el('div',{class:'filehead'}, el('h3',{}, el('span',{class:'tag'}, f.kind==='inv' ? '송장' : MALLS[f.mall]||'주문'), f.name),
+      el('button',{class:'small','aria-label':`${f.name} 빼기`,onclick:() => { files = files.filter(x => x!==f); render(); }},'빼기')),
+    status, move,
+    f.sheets.some(s => s!==f.sheet && s.head.score>=2) && el('div',{class:'msg warn'},`시트가 여러 개예요. 지금은 '${f.sheet.name}' 시트만 씁니다. 다른 시트도 필요하면 따로 저장해 올려 주세요.`),
+    f.mall==='coupang' && !miss.length && ['car','inv','bno'].some(k => f.map[k]===undefined) && el('div',{class:'msg warn'},`쿠팡 원본에 있어야 할 열(${['bno','car','inv'].filter(k => f.map[k]===undefined).map(k => k==='inv'?'운송장번호':label(k)).join(', ')})을 찾지 못했어요. 이대로면 쿠팡 윙에 올라가지 않을 수 있으니, 윙에서 받은 원본을 올리거나 아래에서 열을 연결해 주세요.`),
+    top.length>0 && el('div',{class:'grid'}, top),
+    el('details',{open:f.open,ontoggle:e => { f.open = e.target.open; }}, el('summary',{},'열 연결 확인·바꾸기'),
+      el('div',{class:'map'}, picksUi, el('div',{}, el('label',{},'열 제목이 있는 줄 번호', el('input',{type:'number',min:1,max:f.sheet.rows.length,value:f.headerRow+1,'data-field':'headerRow',onchange:e => {
+        const v = Math.min(Math.max(1,Math.floor(+e.target.value)||1), f.sheet.rows.length); setHeader(f,v-1); f.open = true; render();
+      }}), el('div',{class:'hint'},'제목 줄을 잘못 찾았을 때 바꾸세요'))))));
+}
+function table(id, heads, rows, nums, lastSum){
+  const td = (c,i) => el('td',{class:nums(i)?'n':''}, typeof c==='number' ? fmt(c) : c);
+  return el('div',{class:'scroll'}, el('table',{id}, el('thead',{}, el('tr',{}, heads.map((h,i) => el('th',{class:nums(i)?'n':''},h)))),
+    el('tbody',{}, rows.map((r,i) => el('tr',{class:lastSum && i===rows.length-1 ? 'sum' : ''}, r.map(td))))));
+}
+function renderResult(){
+  const box = $('result'), stop = (...k) => box.replaceChildren(...k);
+  const has = k => files.some(f => f.kind===k);
+  if (!files.length) return stop();
+  if (!has('inv') || !has('ord')) return stop(el('div',{class:'msg warn',id:'waiting'}, has('inv') ? '이제 원본 주문 파일을 올려 주세요.' : '이제 택배사 송장 파일을 올려 주세요.'));
+  const need = files.filter(f => todo(f).length);
+  if (need.length) return stop(el('div',{class:'msg bad',id:'todo'},`먼저 1번에서 골라 주세요: ${need.map(f => `${f.name} (${todo(f).join(', ')})`).join(' / ')}`));
+
+  const {orders, invs, skipped} = match(files, picks);
+  if (!orders.length || !invs.length) return stop(el('div',{class:'msg bad'},`${orders.length?'송장':'주문'} 줄을 찾지 못했어요. 1번에서 열 제목 줄 번호와 열 연결을 확인해 주세요.`));
+  const total = orders.filter(o => !o.dup).length;
+  if (total>CONFIG.FREE_LIMIT) return stop(el('div',{class:'msg bad',id:'limitMsg'}, el('b',{},`지금 주문이 ${fmt(total)}건이에요. 무료로는 한 번에 ${CONFIG.FREE_LIMIT}건까지 처리할 수 있어요.`), el('br'),
+    `일부만 처리하면 발송처리가 빠진 주문이 생길 수 있어 파일을 만들지 않았습니다. 주문 파일을 ${CONFIG.FREE_LIMIT}건 이하로 나눠서 진행해 주세요. 송장 파일은 나누지 않아도 됩니다.`));
+
+  const kids = [], isN = i => i>0, cnt = (a,...s) => a.filter(x => s.includes(x.state)).length;
+  const groups = groupsOf(orders).map(rows => { const bytes = buildBook(rows, orders, outType); return {rows, mall:rows[0].mall, bytes, chk:verify(bytes, rows, orders)}; });
+  const line = (name, os, n) => { const left = os.filter(o => !o.invoice); return [name, os.length, n, cnt(left,'none'), cnt(left,'multi'), cnt(left,'cancel'), cnt(left,'done'), cnt(left,'dup','broken')]; };
+  const outN = m => groups.filter(g => !m || g.mall===m).reduce((s,g) => s+g.chk.n, 0);
+  const lines = Object.keys(MALLS).filter(m => orders.some(o => o.mall===m)).map(m => line(MALLS[m], orders.filter(o => o.mall===m), outN(m)));
+  lines.push(line('합계', orders, outN()));
+  const invLine = [invs.length, cnt(invs,'used'), cnt(invs,'nomatch'), cnt(invs,'hold'), cnt(invs,'bad','nokey','lossy')];
+  const adds = a => a[0]===a.slice(1).reduce((s,x) => s+x, 0);
+  const pass = lines.every(l => adds(l.slice(1))) && adds(invLine) && groups.every(g => g.chk.ok);
+  const all = pass && orders.every(o => o.state==='ok') && invs.every(v => v.state==='used' && !v.lost.length);
+
+  kids.push(el('h3',{},'건수 검증'));
+  kids.push(table('orderCount', ['주문','올린 줄','결과 파일','송장 없음','송장 여러 개','취소·반품','이미 송장 있음','겹침·번호 오류'], lines, isN, true));
+  kids.push(table('invCount', ['송장','올린 줄','결과에 씀','주문 없음','확인 필요','번호 오류'], [['송장 파일',...invLine]], isN));
+  kids.push(!pass ? el('div',{class:'msg bad',id:'verdict'},'만든 파일이 원본과 맞지 않아 내려받기를 막았어요. 파일을 다시 올려 주세요.')
+    : all ? el('div',{class:'msg ok',id:'verdict'},'모든 주문과 송장의 짝이 맞았어요. 만든 엑셀을 다시 열어 건수와 송장번호를 확인했습니다.')
+    : el('div',{class:'msg warn',id:'verdict'},`주문 ${fmt(orders.length)}줄 중 ${fmt(outN())}줄에 송장번호를 넣었어요. 넣은 건은 만든 엑셀을 다시 열어 확인했습니다. 나머지는 아래에서 이유를 확인해 주세요.`));
+
+  /* 확인이 필요한 주문 */
+  const WHY = {none:'송장 파일에 이 주문이 없어요', multi:'송장번호가 여러 개예요', cancel:'취소·반품으로 보여 뺐어요', done:'주문 파일에 이미 송장번호가 있어요', dup:'같은 주문이 또 있어 한 번만 넣어요', broken:'주문번호가 없거나 끝자리가 달라졌을 수 있어요'};
+  const trouble = orders.filter(o => o.state!=='ok');
+  if (trouble.length) {
+    kids.push(el('h3',{class:'gap'},`확인할 주문 ${trouble.length}줄`), el('p',{class:'hint'},'고르지 않은 주문은 결과 파일에 들어가지 않아요. 송장을 고르면 바로 반영됩니다.'));
+    kids.push(table('orderIssues', ['주문번호','받는 분','넣을 송장','이유','상품','쇼핑몰','위치'], trouble.map(o => [o.key||'(빈칸)', o.receiver,
+      o.cands.length && !['dup','broken'].includes(o.state) ? el('select',{'data-pick':o.key,'aria-label':`${o.key} 주문에 넣을 송장`,onchange:e => { e.target.value ? picks.set(o.id,e.target.value) : picks.delete(o.id); const id = o.id; renderResult(); document.querySelector(`[data-oid="${id}"]`)?.focus(); },'data-oid':o.id},
+        el('option',{value:''},'넣지 않음'), o.cands.map(c => el('option',{value:c.id,selected:!!o.invoice && c.id===o.invoice.id}, [c.no,c.receiver,c.product].filter(Boolean).join(' · ')))) : '-',
+      o.force ? '같은 번호가 다른 주문에도 있어요' : WHY[o.state] + (o.state==='done' ? ` (${o.existing})` : ''), o.product, MALLS[o.mall], o.at]), () => false));
+    if (cnt(trouble,'none')) kids.push(el('p',{class:'hint',style:'margin-top:8px'},'한 상자에 여러 주문을 담아 송장이 없는 거라면, 송장 파일의 주문번호 칸에 두 번호를 쉼표로 이어 적고 다시 올려 주세요.'));
+  }
+  /* 확인이 필요한 송장 */
+  const IWHY = {nomatch:'주문 파일에서 이 주문번호를 찾지 못했어요', bad:'송장번호가 비었거나 형식이 이상해요', nokey:'주문번호가 비어 있어요', lossy:'주문번호가 숫자로 저장돼 끝자리가 달라졌을 수 있어요', hold:'위의 확인할 주문에 걸려 있어요'};
+  const lostInv = invs.filter(v => v.state!=='used' || v.lost.length);
+  if (lostInv.length) kids.push(el('h3',{class:'gap'},`확인할 송장 ${lostInv.length}줄`), table('invIssues', ['송장번호','주문번호','받는 분','이유','위치'],
+    lostInv.map(v => [v.no||'(빈칸)', v.raw||'(빈칸)', v.receiver, v.state==='used' ? `이 번호는 주문 파일에 없어요: ${v.lost.join(', ')}` : IWHY[v.state], v.at]), () => false));
+
+  /* 넣긴 했지만 다시 볼 것 */
+  const W = (id,t,a) => a.length && kids.push(el('div',{class:'msg warn',id}, el('b',{},t), ` ${list(a)}`));
+  const done = orders.filter(o => o.invoice);
+  W('nameWarn','주문번호는 같은데 받는 분 이름이 달라요. 꼭 확인해 주세요:', done.filter(o => !sameName(o.receiver,o.invoice.receiver)).map(o => `${o.key} (주문 ${o.receiver} / 송장 ${o.invoice.receiver})`));
+  const by = (key) => done.reduce((m,o) => { const k = key(o); if (k) m.set(k,[...(m.get(k)||[]),o]); return m; }, new Map());
+  W('shareWarn','받는 분이 다른데 송장번호가 같아요:', [...by(o => o.invoice.no)].filter(([,os]) => os.some(o => !sameName(o.receiver,os[0].receiver))).map(([no,os]) => `${no} (${[...new Set(os.map(o => o.receiver))].join(', ')})`));
+  W('splitWarn','쿠팡 묶음배송 하나에 송장이 여러 개예요. 윙에 올리기 전에 분리배송 칸을 확인해 주세요. 묶음배송번호:', [...by(o => o.bno)].filter(([,os]) => new Set(os.map(o => o.invoice.no)).size>1).map(([b]) => b));
+  if (skipped.length) kids.push(el('p',{class:'hint',style:'margin-top:10px'},`번호가 없는 합계 줄 등은 세지 않았어요: ${list(skipped)}`));
+
+  if (done.length) {
+    const used = [...new Set(done.map(o => o.mall+'|'+o.invoice.car))];
+    kids.push(el('h3',{class:'gap'},'쇼핑몰에 적을 택배사 이름'), el('p',{class:'hint'},'쇼핑몰이 쓰는 이름과 글자까지 같아야 올라갑니다. 다르면 고쳐 주세요.'),
+      el('div',{class:'grid'}, used.map(u => { const i = u.indexOf('|'), m = u.slice(0,i), k = u.slice(i+1);
+        return el('label',{},MALLS[m], el('input',{type:'text','data-name':u,value:carrierName(m,k,orders),onchange:e => { const v = e.target.value.trim(); v ? names.set(u,v) : names.delete(u); renderResult(); }})); }),
+        el('label',{},'파일 형식', el('select',{id:'outType',onchange:e => { outType = e.target.value; renderResult(); }}, [['xlsx','xlsx (기본)'],['xls','xls (예전 엑셀 형식)']].map(([v,t]) => el('option',{value:v,selected:v===outType},t))))));
+    kids.push(el('h3',{class:'gap'},'결과 미리보기'), table('preview', ['쇼핑몰','주문번호','받는 분','상품','택배사','송장번호'],
+      groups.flatMap(g => g.rows).map(o => [MALLS[o.mall],o.key,o.receiver,o.product,carrierName(o.mall,o.invoice.car,orders),o.invoice.no]), () => false));
+    const many = {}; 
+    kids.push(el('div',{class:'dls'}, groups.map(g => { const no = many[g.mall] = (many[g.mall]||0)+1, sfx = groups.filter(x => x.mall===g.mall).length>1 ? `_${no}` : '';
+      return el('button',{class:'main big','data-dl':g.mall,disabled:!pass,onclick:() => download(g.bytes, fileName(g.mall,g.chk.n,sfx))},`${MALLS[g.mall]} 발송처리 엑셀 내려받기${sfx.replace('_',' ')} (${g.chk.n}건)`); })));
+    kids.push(el('p',{class:'hint',style:'margin-top:10px'},'스마트스토어 파일은 발주(주문)확인/발송관리의 엑셀 일괄발송에, 쿠팡 파일은 쿠팡 윙 배송 관리의 엑셀 송장 업로드에 올려 주세요.'));
+  } else kids.push(el('div',{class:'msg bad',id:'noOut'},'송장번호를 넣을 수 있는 주문이 없어 파일을 만들지 않았어요. 송장 파일과 주문 파일이 같은 날 것인지, 주문번호 열이 맞게 연결됐는지 확인해 주세요.'));
+  box.replaceChildren(...kids.filter(Boolean));
+}
+function fileName(mall, n, sfx){
+  const d = new Date(), p = x => String(x).padStart(2,'0');
+  return `발송처리_${MALLS[mall]}${sfx}_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${n}건.${outType}`;
+}
+function download(bytes, name){
+  const url = URL.createObjectURL(new Blob([bytes],{type: outType==='xls' ? 'application/vnd.ms-excel' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));
+  const a = el('a',{href:url,download:name}); document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+}
+
+const ready = typeof XLSX!=='undefined';
+if (!ready) { $('libErr').hidden = false; $('fileInv').disabled = $('fileOrd').disabled = true; }
+['dragover','drop'].forEach(t => window.addEventListener(t, e => e.preventDefault()));
+for (const [kind,s] of [['inv','Inv'],['ord','Ord']]) {
+  const drop = $('drop'+s);
+  $('file'+s).addEventListener('change', e => { const fl = [...e.target.files]; e.target.value = ''; addFiles(fl, kind); });
+  drop.addEventListener('dragover', () => drop.classList.add('over'));
+  drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+  drop.addEventListener('drop', e => { drop.classList.remove('over'); if (ready) addFiles([...e.dataTransfer.files], kind); });
+}
+</script>
+</body>
+</html>
