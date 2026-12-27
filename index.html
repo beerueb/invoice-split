@@ -141,6 +141,13 @@ h3.gap{margin-top:22px}
 /* ===== 운영자 설정 ===== */
 const CONFIG = {
   FREE_LIMIT: 50,
+  // [문의 연결] 정상 결과 화면 맨 아래에 나오는 문의 문구의 링크입니다.
+  // TODO: 크몽 상품 심사가 끝나면 아래 두 줄만 바꾸세요. (webtool, webtool2 두 파일 모두)
+  //   INQUIRY_URL   → 크몽 상품 주소 (https://kmong.com/gig/상품번호)
+  //   INQUIRY_LABEL → '크몽에서 문의하기'
+  // INQUIRY_URL을 ''로 비우면 문구가 나오지 않습니다. 50건 초과 화면의 '블로그 보기'(blogLink)는 별개 링크입니다.
+  INQUIRY_URL: 'https://blog.naver.com/beerueb_lab',
+  INQUIRY_LABEL: '블로그에서 자세히 보기',
   // 스마트스토어 발송처리 양식. 스마트스토어 쪽 양식이 바뀌면 여기만 고치면 됩니다.
   SMART: {sheet:'발송처리', method:'택배,등기,소포', cols:['상품주문번호','배송방법','택배사','송장번호']}
 };
@@ -218,9 +225,22 @@ function sheetRows(ws){
     const t = cellText(ws[key]);
     if (!t) continue;
     const p = XLSX.utils.decode_cell(key);
-    const r = rows[p.r] || (rows[p.r] = {cells:[],bigNum:[]});
+    const r = rows[p.r] || (rows[p.r] = {cells:[],bigNum:[],from:[]});
     r.cells[p.c] = t;
     if (ws[key].t==='n' && Math.abs(ws[key].v) >= 1e15) r.bigNum[p.c] = true;
+  }
+  // 세로로 병합된 칸은 맨 위에만 값이 있어, 내용이 있는 아랫줄에 같은 값을 채운다.
+  // 가로로는 채우지 않는다 (제목이나 '합계' 글자가 받는 분 칸까지 번져 주문처럼 보인다)
+  for (const {s,e} of ws['!merges'] || []) {
+    const top = rows[s.r], t = top && top.cells[s.c];
+    if (!t) continue;
+    for (let i=s.r+1; i<=Math.min(e.r, rows.length-1); i++) {
+      const r = rows[i];
+      if (!r || r.cells[s.c]) continue;
+      r.cells[s.c] = t; r.from[s.c] = s.r; // from: 값을 가져온 줄
+      if (top.bigNum[s.c]) r.bigNum[s.c] = true;
+      ws[XLSX.utils.encode_cell({r:i,c:s.c})] = ws[XLSX.utils.encode_cell(s)];
+    }
   }
   return rows;
 }
@@ -342,7 +362,7 @@ function match(files, picks){
     const n = f.headers.map(h => norm(h)), opt = n.indexOf('옵션id');
     const stat = n.map((h,i) => /상태$/.test(h) ? i : -1).filter(i => i>=0);
     for (const {r,i} of dataRows(f)) {
-      const g = k => f.map[k]===undefined ? '' : (r.cells[f.map[k]]||'');
+      const g = k => f.map[k]===undefined || r.from[f.map[k]]<=f.headerRow ? '' : (r.cells[f.map[k]]||''); // 제목 줄에서 병합돼 내려온 글자는 값이 아니다
       const pno = cleanKey(g('pno')), ono = cleanKey(g('ono')), bno = f.mall==='coupang' ? cleanKey(g('bno')) : '';
       const at = `${f.name} ${i+1}행`;
       // 번호가 하나도 없고 받는 분도 없으면 합계 줄 같은 '주문이 아닌 줄'
@@ -361,7 +381,7 @@ function match(files, picks){
     }
   }
   for (const f of files.filter(f => f.kind==='inv')) for (const {r,i} of dataRows(f)) {
-    const g = k => f.map[k]===undefined ? '' : (r.cells[f.map[k]]||'');
+    const g = k => f.map[k]===undefined || r.from[f.map[k]]<=f.headerRow ? '' : (r.cells[f.map[k]]||''); // 제목 줄에서 병합돼 내려온 글자는 값이 아니다
     const raw = g('key'), no = cleanInv(g('inv')), at = `${f.name} ${i+1}행`;
     if (!/\d/.test(raw) && !goodInv(no)) { skipped.push(at); continue; }
     const v = {id:f.id+':'+i, f, no, raw:bare(raw), receiver:g('receiver'), product:g('product'), at, lost:[], hits:[]};
@@ -527,6 +547,13 @@ function table(id, heads, rows, nums, lastSum){
   return el('div',{class:'scroll'}, el('table',{id}, el('thead',{}, el('tr',{}, heads.map((h,i) => el('th',{class:nums(i)?'n':''},h)))),
     el('tbody',{}, rows.map((r,i) => el('tr',{class:lastSum && i===rows.length-1 ? 'sum' : ''}, r.map(td))))));
 }
+// 결과 화면 아래 문의 안내. 링크와 버튼 글자는 맨 위 CONFIG에서 바꾼다
+function inquiryBox(){
+  return CONFIG.INQUIRY_URL && el('div',{id:'inquiry',style:'margin-top:20px;padding-top:16px;border-top:1px solid var(--line)'},
+    el('h3',{},'매번 하는 이 작업, 우리 쇼핑몰 양식에 맞춰 자동화해 드려요'),
+    el('p',{class:'hint',style:'margin:4px 0 0'},'지금 쓰시는 주문·송장 파일 모양을 기준으로 전용 엑셀 도구를 만들어 드립니다. ',
+      el('a',{href:CONFIG.INQUIRY_URL,target:'_blank',rel:'noopener'},CONFIG.INQUIRY_LABEL)));
+}
 function renderResult(){
   const box = $('result'), stop = (...k) => box.replaceChildren(...k);
   const has = k => files.some(f => f.kind===k);
@@ -599,6 +626,7 @@ function renderResult(){
       return el('button',{class:'main big','data-dl':g.mall,disabled:!pass,onclick:() => download(g.bytes, fileName(g.mall,g.chk.n,sfx))},`${MALLS[g.mall]} 발송처리 엑셀 내려받기${sfx.replace('_',' ')} (${g.chk.n}건)`); })));
     kids.push(el('p',{class:'hint',style:'margin-top:10px'},'스마트스토어 파일은 발주(주문)확인/발송관리의 엑셀 일괄발송에, 쿠팡 파일은 쿠팡 윙 배송 관리의 엑셀 송장 업로드에 올려 주세요.'));
   } else kids.push(el('div',{class:'msg bad',id:'noOut'},'송장번호를 넣을 수 있는 주문이 없어 파일을 만들지 않았어요. 송장 파일과 주문 파일이 같은 날 것인지, 주문번호 열이 맞게 연결됐는지 확인해 주세요.'));
+  if (pass && done.length) kids.push(inquiryBox());
   box.replaceChildren(...kids.filter(Boolean));
 }
 function fileName(mall, n, sfx){
