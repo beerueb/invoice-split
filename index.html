@@ -539,7 +539,8 @@ function renderResult(){
   if (!orders.length || !invs.length) return stop(el('div',{class:'msg bad'},`${orders.length?'송장':'주문'} 줄을 찾지 못했어요. 1번에서 열 제목 줄 번호와 열 연결을 확인해 주세요.`));
   const total = orders.filter(o => !o.dup).length;
   if (total>CONFIG.FREE_LIMIT) return stop(el('div',{class:'msg bad',id:'limitMsg'}, el('b',{},`지금 주문이 ${fmt(total)}건이에요. 무료로는 한 번에 ${CONFIG.FREE_LIMIT}건까지 처리할 수 있어요.`), el('br'),
-    `일부만 처리하면 발송처리가 빠진 주문이 생길 수 있어 파일을 만들지 않았습니다. 주문 파일을 ${CONFIG.FREE_LIMIT}건 이하로 나눠서 진행해 주세요. 송장 파일은 나누지 않아도 됩니다.`));
+    `일부만 처리하면 발송처리가 빠진 주문이 생길 수 있어 파일을 만들지 않았습니다. 주문 파일을 ${CONFIG.FREE_LIMIT}건 이하로 나눠서 진행해 주세요. 송장 파일은 나누지 않아도 됩니다.`),
+    el('p',{class:'hint',id:'blogLink',style:'margin-top:10px'},'매번 나눠 돌리는 게 번거로우면, 주문 파일 양식에 맞춰 한 번에 처리되는 도구로 만들어 드릴 수도 있어요. 자세한 건 블로그에 정리해 뒀어요. ', el('a',{href:'https://blog.naver.com/beerueb_lab',target:'_blank',rel:'noopener'},'블로그 보기')));
 
   const kids = [], isN = i => i>0, cnt = (a,...s) => a.filter(x => s.includes(x.state)).length;
   const groups = groupsOf(orders).map(rows => { const bytes = buildBook(rows, orders, outType); return {rows, mall:rows[0].mall, bytes, chk:verify(bytes, rows, orders)}; });
