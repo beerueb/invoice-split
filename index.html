@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- connect-src 'none': 이 페이지의 코드는 어떤 서버로도 데이터를 보낼 수 없습니다. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<!-- connect-src 'none': 파일 내용은 서버로 보내지 않습니다. img-src의 goatcounter.com은 방문·클릭 수를 세는 데만 씁니다. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' https://cdn.sheetjs.com; style-src 'unsafe-inline'; img-src data: https://beerueb.goatcounter.com; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <title>송장나누기 - 택배 송장번호를 스마트스토어·쿠팡 발송처리 엑셀로</title>
 <meta name="description" content="택배사 송장 파일과 원본 주문 엑셀을 주문번호로 맞춰 스마트스토어, 쿠팡 발송처리 엑셀로 나눠 드립니다. 파일은 내 컴퓨터 안에서만 처리됩니다.">
 <style>
@@ -662,7 +662,7 @@ for (const [kind,s] of [['inv','Inv'],['ord','Ord']]) {
      직접 고치지 말고 business 폴더의 측정설정.py로 켜고 끄세요. 보안 설정(CSP)도 함께 바뀌어야 합니다. -->
 <script>
 (() => {
-  const GC_CODE = '';
+  const GC_CODE = 'beerueb';
   const TOOL = 'invoice-split';
   if (!GC_CODE || location.hostname !== 'beerueb.github.io') return; // 내 컴퓨터에서 열면 세지 않음
   // 보내는 것: 도구 이름, 미리 정한 버튼 이름, 들어온 사이트 주소(도메인만). 파일 내용이나 입력값은 보내지 않는다
