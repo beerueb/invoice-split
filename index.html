@@ -362,6 +362,11 @@ function sameName(a, b){ // 김*상 처럼 가려진 이름도 비교한다
 }
 
 /* ===== 짝 맞추기 ===== */
+// 쿠팡 옵션ID가 없을 때 겹침 판정에서 빼는 칸. 배송메시지와 수취인·전화·주소 같은
+// 묶음 단위 칸은 같은 주문을 다시 내려받는 사이 바뀔 수 있어, 줄을 구분하는 값이 아니다.
+// 상품·옵션·수량·결제액·상태 같은 줄 단위 칸은 그대로 비교하므로 합포장 다품목은 남는다.
+const MSG_COL = /^(배송)?(메세지|메시지)$|^배송(메모|요청사항|요청)$/;
+const BUNDLE_COL = /^(구매자|구매자명|우편번호)$|^(수취인|수령인|수하인|받는분|받는사람|받으시는분)(이름|명|성명|성함|전화번호|연락처)?$|(전화번호|연락처)$|주소$/;
 function match(files, picks){
   const orders = [], invs = [], skipped = [], seen = new Set();
   const P = new Map(), S = new Map(); // 기본 번호 / 보조 번호 → 주문 줄
@@ -380,8 +385,11 @@ function match(files, picks){
         existing:cleanInv(g('inv')), car:g('car'), at, cands:[], force:false, invoice:null};
       o.cancel = stat.some(c => { const v = r.cells[c]||''; return /취소|반품|환불/.test(v) && !/철회|거부/.test(v); });
       o.broken = !/\d/.test(o.key) || lossy(r, f.map[main], g(main));
-      // 상품주문번호는 한 줄에 하나뿐. 쿠팡은 한 주문에 여러 줄이 있어 옵션ID(없으면 줄 전체)까지 같아야 같은 주문이다
+      // 상품주문번호는 한 줄에 하나뿐. 쿠팡은 한 주문에 여러 줄이 있어 옵션ID(없으면 줄 전체)까지 같아야 같은 주문이다.
+      // 줄 전체로 볼 때도 배송메시지는 빼고, 묶음배송번호가 있으면 수취인·주소 등 묶음 단위 칸도 뺀다
+      // (묶음이 다르면 묶음배송번호에서 이미 갈리고, 같은 묶음 안에서는 그 칸들이 줄을 구분하지 못한다)
       const skip = new Set([n.indexOf('번호'), f.map.inv, f.map.car]);
+      if (f.mall==='coupang') n.forEach((h,c) => { if (MSG_COL.test(h) || (bno && BUNDLE_COL.test(h))) skip.add(c); });
       const same = JSON.stringify(f.mall==='smart' ? ['s',o.key] : ['c',o.key,bno, opt>=0 && r.cells[opt] ? r.cells[opt] : Array.from(r.cells,(v,c) => skip.has(c) ? '' : v||'')]);
       o.dup = !o.broken && seen.has(same); seen.add(same);
       if (!o.dup && !o.broken) { put(P,o.key,o); put(S,o.sub,o); }
