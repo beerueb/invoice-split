@@ -213,7 +213,7 @@ function el(tag, attrs, ...kids){
   return e;
 }
 const fmt = n => n.toLocaleString('ko-KR');
-const norm = s => String(s).toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
+const norm = s => String(s).normalize('NFC').toLowerCase().replace(/[^0-9a-z가-힣]/g,'');
 
 
 /* ===== 파일 읽기 (주문합치기와 같은 코드 + 두 종류 파일 대응) ===== */
@@ -225,7 +225,7 @@ function cellText(c){
     if (Number.isInteger(c.v)) return c.v.toFixed(0);
     return String(c.v);
   }
-  return String(c.v).replace(/\s*[\r\n]+\s*/g,' ').trim();
+  return String(c.v).normalize('NFC').replace(/\s*[\r\n]+\s*/g,' ').trim();
 }
 function sheetRows(ws){
   const rows = [];
@@ -492,7 +492,7 @@ function buildBook(rows, orders, type){
     if (o.mall==='smart') { ws[at(r,0)] = T(o.key); ws[at(r,1)] = T(CONFIG.SMART.method); }
     else o.f.headers.forEach((_,c) => {
       const x = o.f.sheet.ws[at(o.row,c)];
-      if (x && x.t!=='z' && x.t!=='e' && x.v!==undefined) ws[at(r,c)] = {t:x.t, v:x.v, ...(x.z ? {z:x.z} : {})};
+      if (x && x.t!=='z' && x.t!=='e' && x.v!==undefined) ws[at(r,c)] = {t:x.t, v:typeof x.v==='string' ? x.v.normalize('NFC') : x.v, ...(x.z ? {z:x.z} : {})};
     });
     ws[at(r,L.ic)] = T(car); ws[at(r,L.iv)] = T(o.invoice.no);
   });
